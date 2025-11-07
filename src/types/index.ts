@@ -1,4 +1,6 @@
+// src/types/index.ts - ИСПРАВЛЕННЫЕ ТИПЫ
 export interface Product {
+  _id: number;
   id: number;
   name: string;
   description: string;
@@ -6,6 +8,9 @@ export interface Product {
   image: string;
   category: string;
   featured?: boolean;
+  custom?: boolean;
+  customPhoto?: string;
+  customDescription?: string; 
 }
 
 export interface CartItem extends Product {
@@ -18,13 +23,29 @@ export interface CustomerDetails {
   address: string;
 }
 
+export interface OrderItem {
+  id: number;
+  name: string;
+  quantity: number;
+  price: number;
+  subtotal: number;
+  custom?: boolean;
+  customDescription?: string;
+  customPhoto?: string;
+}
+
 export interface OrderData {
-  items: Array<{
-    name: string;
-    quantity: number;
-    price: number;
-    subtotal: number;
-  }>;
+  items: OrderItem[];
+  customer: CustomerDetails;
+  subtotal: number;
+  tax: number;
+  total: number;
+  timestamp: string;
+  orderNumber: string;
+}
+export interface OrderFromDB {
+  _id: string;
+  items: OrderItem[];
   customer: CustomerDetails;
   subtotal: number;
   tax: number;

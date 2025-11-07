@@ -11,6 +11,7 @@ out/
 
 # Dependencies
 node_modules/
+telegram-admin-bot
 
 # Logs
 npm-debug.log*

@@ -59,6 +59,10 @@ export function CartProvider({ children }: CartProviderProps) {
       const existingItem = currentCart.find(item => item.id === product.id);
       
       if (existingItem) {
+        // Для кастомных тортов не увеличиваем количество
+        if (product.custom) {
+          return currentCart; // Не добавляем дубликат кастомного торта
+        }
         return currentCart.map(item =>
           item.id === product.id
             ? { ...item, quantity: item.quantity + 1 }
@@ -115,10 +119,14 @@ export function CartProvider({ children }: CartProviderProps) {
 
     return {
       items: cart.map(item => ({
+        id: item.id,
         name: item.name,
         quantity: item.quantity,
         price: item.price,
-        subtotal: item.price * item.quantity
+        subtotal: item.price * item.quantity,
+        custom: item.custom,
+        customDescription: item.customDescription,
+        customPhoto: item.customPhoto
       })),
       customer: customerDetails,
       subtotal,
@@ -132,6 +140,37 @@ export function CartProvider({ children }: CartProviderProps) {
 
     try {
       const orderData = prepareOrderData(customerDetails);
+
+      // Сначала отправляем фото для кастомных тортов
+      for (const item of orderData.items) {
+        if (item.custom && item.customPhoto) {
+          console.log('Отправляем фото для кастомного торта:', item.name);
+
+          try {
+            // Преобразуем base64 в Blob
+            const response = await fetch(item.customPhoto);
+            const blob = await response.blob();
+
+            const formData = new FormData();
+            formData.append('photo', blob);
+            formData.append('caption', `📸 Кастомный торт "${item.name}": ${item.customDescription}`);
+
+            const photoResponse = await fetch('/api/send-photo', {
+              method: 'POST',
+              body: formData,
+            });
+
+            if (!photoResponse.ok) {
+              console.error('Ошибка отправки фото в Telegram для:', item.name);
+              // Не прерываем процесс, фото - опциональное
+            } else {
+              console.log('Фото отправлено для:', item.name);
+            }
+          } catch (photoError) {
+            console.error('Ошибка обработки фото:', photoError);
+          }
+        }
+      }
 
       // Отправка заказа через API
       const response = await fetch('/api/orders', {
@@ -183,6 +222,12 @@ export function CartProvider({ children }: CartProviderProps) {
     `;
     
     document.body.appendChild(notification);
+
+    // Animate in
+    setTimeout(() => {
+      notification.style.transform = 'translateX(0)';
+      notification.style.opacity = '1';
+    }, 100);
 
     // Remove notification after 3 seconds
     setTimeout(() => {

@@ -59,12 +59,6 @@ export default function Navigation() {
                 href="#"
                 className="text-gray-700 hover:text-rose-gold transition-colors duration-200 font-medium"
               >
-                О нас
-              </a>
-              <a 
-                href="#"
-                className="text-gray-700 hover:text-rose-gold transition-colors duration-200 font-medium"
-              >
                 Контакты
               </a>
             </nav>

@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 interface OrderItem {
+  id: number;
   name: string;
   quantity: number;
   price: number;
   subtotal: number;
+  custom?: boolean;
+  customDescription?: string;
+  customPhoto?: string;
 }
 
 interface CustomerDetails {
@@ -46,8 +50,8 @@ function validateOrderData(data: any): data is Omit<OrderData, 'orderNumber' | '
   const { customer } = data;
   if (!customer || !customer.phone || !customer.email || !customer.address) return false;
   
-  // Проверка формата телефона
-  const phoneRegex = /^\+7 \d{3} \d{3}-\d{2}-\d{2}$/;
+  // Улучшенная валидация телефона (более гибкая)
+  const phoneRegex = /^\+7\s*[0-9\s\-\(\)]+$/;
   if (!phoneRegex.test(customer.phone)) return false;
   
   // Проверка email
@@ -59,8 +63,16 @@ function validateOrderData(data: any): data is Omit<OrderData, 'orderNumber' | '
   
   // Проверка товаров
   for (const item of data.items) {
-    if (!item.name || !item.quantity || !item.price || item.quantity <= 0 || item.price <= 0) {
-      return false;
+    // Для кастомных тортов цена может быть 0 (рассчитывается индивидуально)
+    if (item.custom) {
+      if (!item.name || !item.quantity || item.quantity <= 0) {
+        return false;
+      }
+    } else {
+      // Для обычных товаров проверяем полную цену
+      if (!item.name || !item.quantity || !item.price || item.quantity <= 0 || item.price <= 0) {
+        return false;
+      }
     }
   }
   
@@ -82,6 +94,9 @@ function formatOrderMessage(orderData: OrderData): string {
   message += `🛍️ <b>Товары:</b>\n`;
   orderData.items.forEach((item, index) => {
     message += `${index + 1}. <b>${item.name}</b>\n`;
+    if (item.custom && item.customDescription) {
+      message += `   📝 <i>${item.customDescription}</i>\n`;
+    }
     message += `   • Количество: ${item.quantity} × ${item.price.toFixed(2)} ₽\n`;
     message += `   • Сумма: ${item.subtotal.toFixed(2)} ₽\n\n`;
   });
@@ -136,6 +151,7 @@ export async function POST(request: NextRequest) {
     
     // Валидация данных
     if (!validateOrderData(body)) {
+      console.error('Invalid order data:', body);
       return NextResponse.json(
         { error: 'Invalid order data' },
         { status: 400 }
@@ -151,7 +167,7 @@ export async function POST(request: NextRequest) {
 
     // Отправка в Telegram
     const message = formatOrderMessage(orderData);
-    // await sendToTelegram(message);
+    await sendToTelegram(message);
 
     // Возврат успешного ответа
     return NextResponse.json({

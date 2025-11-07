@@ -46,7 +46,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         
         <div className="flex items-center justify-between pt-4 mt-auto">
           <div className="price-badge">
-            {product.price}₽
+            от {product.price}₽
           </div>
           <button 
             className="add-to-cart-btn group/btn"

@@ -1,6 +1,9 @@
-import { Product } from '@/types';
+import mongoose from 'mongoose';
+import Product from '../src/models/Product';
 
-export const products: Product[] = [
+const MONGO_URI = 'mongodb://localhost:27017/hasCake';
+
+const products = [
   {
     id: 1,
     name: "Гранатовое искушение",
@@ -70,3 +73,22 @@ export const products: Product[] = [
     category: "vanilla"
   }
 ];
+
+const seedProducts = async () => {
+  try {
+    await mongoose.connect(MONGO_URI);
+    console.log('Connected to MongoDB');
+    
+    // Очистка и заполнение продуктами
+    await Product.deleteMany({});
+    await Product.insertMany(products);
+    
+    console.log('Products seeded successfully!');
+  } catch (error) {
+    console.error('Error seeding products:', error);
+  } finally {
+    mongoose.connection.close();
+  }
+};
+
+seedProducts();
